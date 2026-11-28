@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Rays from "./Rays";
 import { CLIENTS } from "@/lib/clients";
 import { clientPrompt, handoffPrompt } from "@/lib/prompts";
 
@@ -34,6 +35,7 @@ export default function Landing() {
   return (
     <div className="lp">
       <header className="lp-hero">
+        <Rays />
         <nav className="lp-nav" aria-label="Main">
           <a className="lp-brand" href="/">Agent <span>Orchestra</span></a>
           <div className="lp-links">
@@ -50,7 +52,7 @@ export default function Landing() {
             <button className="btn primary big" onClick={() => copy("all", handoffPrompt(origin))}>
               {copied === "all" ? "Copied. Paste it into your AI" : "Hand off to all of your agents"}
             </button>
-            <a className="btn light big" href="/dashboard">Open dashboard</a>
+            <a className="btn big" href="/dashboard">Open dashboard</a>
           </div>
           <p className="lp-note" aria-live="polite">
             {copied === "failed" ? "Your browser blocked copying. Open the dashboard's Connect tab instead." : "Copies a prompt. Paste it into each AI. It asks for your key, so the key is never in the prompt."}
