@@ -1,6 +1,6 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { admin } from "./admin";
-import { supabaseEnv } from "./env";
+import { isProd, supabaseEnv } from "./env";
 
 // One personal API key per user. We look keys up by hash, and keep an encrypted copy so the
 // dashboard can put the key into the user's copy prompt. Rotating the key invalidates the old one.
@@ -50,7 +50,7 @@ export async function ensureKey(userId: string): Promise<KeyInfo> {
 }
 
 export async function userIdForKey(key: string): Promise<string | null> {
-  if (!admin) return key === DEV_KEY ? "dev" : null;
+  if (!admin) return !isProd() && key === DEV_KEY ? "dev" : null; // the dev key only exists for local development
   if (!key.startsWith("ao_")) return null;
   const { data } = await admin.from("api_keys").select("user_id").eq("key_hash", hash(key)).maybeSingle();
   if (data) void admin.from("api_keys").update({ last_used_at: new Date().toISOString() }).eq("user_id", data.user_id);
@@ -59,7 +59,7 @@ export async function userIdForKey(key: string): Promise<string | null> {
 
 // First 16 hex chars of the hash of the user's CURRENT key. OAuth tokens carry this, so rotating the key revokes them.
 export async function currentKeyFingerprint(userId: string): Promise<string | null> {
-  if (!admin) return userId === "dev" ? hash(DEV_KEY).slice(0, 16) : null;
+  if (!admin) return !isProd() && userId === "dev" ? hash(DEV_KEY).slice(0, 16) : null;
   const { data } = await admin.from("api_keys").select("key_hash").eq("user_id", userId).maybeSingle();
   return data ? (data.key_hash as string).slice(0, 16) : null;
 }
