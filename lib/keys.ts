@@ -8,6 +8,7 @@ export const DEV_KEY = "ao_dev_local_key";
 
 const secret = () => createHash("sha256").update("ao-keys:" + (supabaseEnv().service ?? "dev")).digest();
 const hash = (k: string) => createHash("sha256").update(k).digest("hex");
+export const hashKey = hash;
 const b64 = (b: Buffer) => b.toString("base64url");
 
 function encrypt(plain: string): string {
@@ -54,4 +55,11 @@ export async function userIdForKey(key: string): Promise<string | null> {
   const { data } = await admin.from("api_keys").select("user_id").eq("key_hash", hash(key)).maybeSingle();
   if (data) void admin.from("api_keys").update({ last_used_at: new Date().toISOString() }).eq("user_id", data.user_id);
   return data?.user_id ?? null;
+}
+
+// First 16 hex chars of the hash of the user's CURRENT key. OAuth tokens carry this, so rotating the key revokes them.
+export async function currentKeyFingerprint(userId: string): Promise<string | null> {
+  if (!admin) return userId === "dev" ? hash(DEV_KEY).slice(0, 16) : null;
+  const { data } = await admin.from("api_keys").select("key_hash").eq("user_id", userId).maybeSingle();
+  return data ? (data.key_hash as string).slice(0, 16) : null;
 }

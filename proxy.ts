@@ -22,4 +22,4 @@ export async function proxy(request: NextRequest) {
 }
 
 // Skip static files and the MCP endpoint (agents use a key, not a cookie).
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|api/mcp|skill|.*\\.(?:svg|png|jpg|jpeg|webp|ico)$).*)"] };
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|api/mcp|skill|\\.well-known|oauth|.*\\.(?:svg|png|jpg|jpeg|webp|ico)$).*)"] };
