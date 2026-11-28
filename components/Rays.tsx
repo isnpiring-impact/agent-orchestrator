@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 
 // Pixel-grid "rays" that streak in from the left and right edges. Decorative only.
-const COLORS = ["#CC5500", "#CC5500", "#E0752A", "#F0A468", "#111111"];
+const COLORS = ["#AFD3B4", "#C3DFC7", "#D6E9D8", "#C3DFC7", "#111111"]; // light-green tints + a little ink
 const CELL = 9;
 
 const hash = (n: number) => {
