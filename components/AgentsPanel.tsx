@@ -1,8 +1,11 @@
 "use client";
 import { useId, useState } from "react";
 import type { Agent, Link, Task } from "@/lib/types";
-import { lc } from "@/lib/ui";
+import { checkinInfo, lc } from "@/lib/ui";
+import { syncPrompt } from "@/lib/prompts";
 import Network from "./Network";
+import CopyStatus from "./dash/CopyStatus";
+import { useCopy } from "./dash/useCopy";
 
 async function saveAgent(a: { name: string; role: string; instructions: string }): Promise<string> {
   try {
@@ -23,6 +26,7 @@ function AgentRow({ agent, tasks, reload }: { agent: Agent; tasks: Task[]; reloa
   const id = useId();
 
   const k = lc(agent.name);
+  const seen = checkinInfo(agent.last_seen_at);
   const working = tasks.some((t) => t.status === "claimed" && lc(t.claimed_by) === k);
   const openN = tasks.filter((t) => t.status === "open" && lc(t.assigned_to) === k).length;
   const doneN = tasks.filter((t) => t.status === "done" && lc(t.claimed_by) === k).length;
@@ -51,6 +55,7 @@ function AgentRow({ agent, tasks, reload }: { agent: Agent; tasks: Task[]; reloa
         </div>
         <p className="acounts">
           <span className={working ? "hot" : ""}>{working ? "working" : "idle"}</span>
+          <span className={seen.stale ? "stale" : ""} title={seen.stale ? "No check-in for over a day" : undefined}>{seen.text}</span>
           <span>{openN} open</span>
           <span>{doneN} done</span>
         </p>
@@ -131,7 +136,8 @@ function AddAgent({ agents, reload, start }: { agents: Agent[]; reload: () => vo
   );
 }
 
-export default function AgentsPanel({ agents, tasks, links, reload, startAdding }: { agents: Agent[]; tasks: Task[]; links: Link[]; reload: () => void; startAdding: boolean }) {
+export default function AgentsPanel({ agents, tasks, links, reload, startAdding, origin, keyValue }: { agents: Agent[]; tasks: Task[]; links: Link[]; reload: () => void; startAdding: boolean; origin: string; keyValue: string }) {
+  const { copied, failed, copy, status } = useCopy();
   return (
     <>
       <section className="sec" aria-labelledby="ag-h">
@@ -139,6 +145,16 @@ export default function AgentsPanel({ agents, tasks, links, reload, startAdding 
           <h2 id="ag-h">Agents</h2>
           <p className="muted">Each agent reads its role and instructions every time it checks in.</p>
         </div>
+        <div className="syncbar">
+          <div>
+            <b>Daily sync</b>
+            <p className="muted">Paste the same prompt into each AI. Each one checks in now, then once a day. Its last check-in shows below.</p>
+          </div>
+          <button className="btn primary small" disabled={!keyValue || !origin} onClick={() => copy("sync", syncPrompt(origin, keyValue))}>
+            {copied === "sync" ? "Copied" : "Copy sync prompt"}
+          </button>
+        </div>
+        <CopyStatus status={status} failed={failed} />
         {agents.length === 0 ? (
           <p className="empty">No agents yet. Connect an AI, or add one by hand.</p>
         ) : (

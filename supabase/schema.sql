@@ -17,8 +17,11 @@ create table if not exists agents (
   role text not null default '',
   instructions text not null default '',
   color text not null default '#CC5500',
+  last_seen_at timestamptz,
   primary key (user_id, name)
 );
+-- For databases created before last_seen_at existed (safe to run again):
+alter table agents add column if not exists last_seen_at timestamptz;
 
 create table if not exists tasks (
   id uuid primary key default gen_random_uuid(),

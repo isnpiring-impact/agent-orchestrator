@@ -22,9 +22,14 @@ function fail(error: { message: string } | null): void {
 
 export async function listAgents(uid: Uid): Promise<Agent[]> {
   if (!sb) return mem(uid).agents;
-  const { data, error } = await sb.from("agents").select("name, role, instructions, color").eq("user_id", uid).order("name");
-  fail(error);
-  return (data ?? []) as Agent[];
+  const base = "name, role, instructions, color";
+  const withSeen = await sb.from("agents").select(`${base}, last_seen_at`).eq("user_id", uid).order("name");
+  if (!withSeen.error) return (withSeen.data ?? []) as Agent[];
+  // Until the last_seen_at column exists (see supabase/schema.sql), read without it so nothing breaks.
+  if (!/last_seen_at/.test(withSeen.error.message)) fail(withSeen.error);
+  const plain = await sb.from("agents").select(base).eq("user_id", uid).order("name");
+  fail(plain.error);
+  return (plain.data ?? []) as Agent[];
 }
 
 export async function getAgent(uid: Uid, name: string): Promise<Agent | null> {
@@ -38,15 +43,31 @@ export async function upsertAgent(uid: Uid, a: Partial<Agent> & { name: string }
     role: a.role ?? existing?.role ?? "",
     instructions: a.instructions ?? existing?.instructions ?? "",
     color: a.color ?? existing?.color ?? "#CC5500",
+    last_seen_at: existing?.last_seen_at ?? null,
   };
   if (!sb) {
     const m = mem(uid);
     m.agents = [...m.agents.filter((x) => x.name !== next.name), next].sort((x, y) => x.name.localeCompare(y.name));
     return next;
   }
-  const { error } = await sb.from("agents").upsert({ ...next, user_id: uid }, { onConflict: "user_id,name" });
+  const { error } = await sb.from("agents").upsert({ user_id: uid, name: next.name, role: next.role, instructions: next.instructions, color: next.color }, { onConflict: "user_id,name" });
   fail(error);
   return next;
+}
+
+// Remember when an agent last checked in. Best effort: a missing column or a failed write must never break a check-in.
+export async function touchAgent(uid: Uid, name: string): Promise<void> {
+  const at = now();
+  if (!sb) {
+    const a = mem(uid).agents.find((x) => x.name === name);
+    if (a) a.last_seen_at = at;
+    return;
+  }
+  try {
+    await sb.from("agents").update({ last_seen_at: at }).eq("user_id", uid).eq("name", name);
+  } catch {
+    /* ignore */
+  }
 }
 
 // Unknown agents register themselves on first check-in, so any AI can join without setup.

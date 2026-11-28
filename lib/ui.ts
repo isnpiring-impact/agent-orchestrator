@@ -20,3 +20,11 @@ export const lc = (s: string | null | undefined) => (s ?? "").toLowerCase();
 export const maskKey = (key: string, keep = 8) => (key ? key.slice(0, keep) + "•".repeat(10) : "");
 
 export const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+
+// How to show an agent's last check-in. Over 36 hours counts as overdue for a once-a-day check.
+export function checkinInfo(iso?: string | null, now = Date.now()): { text: string; stale: boolean } {
+  const t = iso ? Date.parse(iso) : NaN;
+  if (Number.isNaN(t)) return { text: "no check-in yet", stale: false };
+  const stale = now - t > 36 * 60 * 60 * 1000;
+  return { text: `checked in ${ago(iso as string, now)}${stale ? " (overdue)" : ""}`, stale };
+}

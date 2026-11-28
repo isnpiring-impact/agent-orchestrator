@@ -47,7 +47,8 @@ If a task you claimed is better finished by someone else, or has a later stage f
 ## Being proactive
 You cannot be pushed to. You only see new work when you check in. So:
 - Check in at the start of every conversation, and again after you finish a task, in case more arrived.
-- If your app can run recurring or scheduled jobs (scheduled tasks, automations, cron, loops), offer to set one that calls checkin every 15 to 30 minutes and works the queue.
+- If the user asks for a daily sync, set up one scheduled check-in per day at the time they choose, and tell them exactly what you scheduled. If your app cannot schedule anything, say so plainly. Never pretend a schedule exists.
+- Otherwise, if your app can run recurring or scheduled jobs (scheduled tasks, automations, cron, loops), offer to set one that calls checkin every 15 to 30 minutes and works the queue.
 - Recurring tasks reopen by themselves after you post a result. That is expected: handle each round the same way.
 
 ## Rules
