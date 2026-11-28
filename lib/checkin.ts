@@ -1,9 +1,10 @@
-import { ensureAgent, listAgents, listTasks, takeFinishedDelegations } from "./db";
+import { ensureAgent, listAgents, listTasks, takeFinishedDelegations, touchAgent } from "./db";
 
 // Everything an agent needs when it checks in: its job, its queue, results it was waiting on,
 // and who else is on the team so it knows who it can hand work to.
 export async function buildCheckin(uid: string, rawName: string) {
   const me = await ensureAgent(uid, rawName);
+  await touchAgent(uid, me.name); // so the dashboard can show when each agent last checked in
   const lc = me.name.toLowerCase();
   const [open, claimed, agents, finished] = await Promise.all([
     listTasks(uid, { status: "open" }),

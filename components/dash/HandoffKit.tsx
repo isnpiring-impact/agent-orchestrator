@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { handoffPrompt } from "@/lib/prompts";
+import { handoffPrompt, syncPrompt } from "@/lib/prompts";
 import { maskKey } from "@/lib/ui";
 import { useCopy } from "./useCopy";
 import CopyStatus from "./CopyStatus";
@@ -51,6 +51,11 @@ export default function HandoffKit({
         {copied === "handoff" ? "Copied" : "Hand off to all of your agents"}
       </button>
       <p className="hint">Copies one prompt with your key in it. Paste it into any AI chat.</p>
+
+      <button className="btn big" disabled={!key || !origin} onClick={() => copy("sync", syncPrompt(origin, key))}>
+        {copied === "sync" ? "Copied" : "Sync your agents (daily check-in)"}
+      </button>
+      <p className="hint">Paste the same prompt into each AI. Each one checks in now, shows up under Agents, then checks in once a day.</p>
 
       <div className="keyrow">
         <span className="keylabel" id="key-l">Your API key</span>

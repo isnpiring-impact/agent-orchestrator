@@ -139,7 +139,7 @@ export default function Dashboard({ email }: { email: string }) {
           </div>
           <main role="tabpanel" id={"panel-" + tab} aria-labelledby={"tab-" + tab} className="panel">
             {tab === "tasks" && <Board agents={agents} tasks={tasks} reload={load} onConnect={() => setTab("connect")} />}
-            {tab === "agents" && <AgentsPanel agents={agents} tasks={tasks} links={links} reload={load} startAdding={skipped && agents.length === 0} />}
+            {tab === "agents" && <AgentsPanel agents={agents} tasks={tasks} links={links} reload={load} startAdding={skipped && agents.length === 0} origin={origin} keyValue={me?.key ?? ""} />}
             {tab === "connect" && <Connect origin={origin} me={me} onKey={setKey} />}
           </main>
         </>

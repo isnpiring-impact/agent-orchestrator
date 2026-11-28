@@ -1,4 +1,4 @@
-export type Agent = { name: string; role: string; instructions: string; color: string };
+export type Agent = { name: string; role: string; instructions: string; color: string; last_seen_at?: string | null };
 export type Status = "open" | "claimed" | "done";
 export type Task = {
   id: string;
