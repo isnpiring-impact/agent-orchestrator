@@ -37,7 +37,7 @@ export default function Landing() {
       <header className="lp-hero">
         <Rays />
         <nav className="lp-nav" aria-label="Main">
-          <a className="lp-brand" href="/">Agent <span>Orchestra</span></a>
+          <a className="lp-brand" href="/"><img src="/logo.svg" alt="" width={30} height={30} style={{ borderRadius: 7, verticalAlign: "-7px", marginRight: 8 }} />Agent <span>Orchestra</span></a>
           <div className="lp-links">
             <a href="#how">How it works</a>
             <a href="#works-with">Works with</a>

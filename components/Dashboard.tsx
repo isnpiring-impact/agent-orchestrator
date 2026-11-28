@@ -60,7 +60,7 @@ export default function Dashboard({ storage, lock }: { storage: string; lock: bo
     <div className="wrap">
       <header className="top">
         <a className="brand" href="/" aria-label="Agent Orchestra home" style={{ textDecoration: "none", color: "inherit" }}>
-          <span className="logo" aria-hidden="true"><i /><i /><i /></span>
+          <img src="/logo.svg" alt="" aria-hidden="true" width={30} height={30} style={{ borderRadius: 7, marginRight: 8 }} />
           Agent <span>Orchestra</span>
         </a>
         <div className="topright">
