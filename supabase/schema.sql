@@ -1,13 +1,28 @@
--- Run in the Supabase SQL editor.
+-- Agent Orchestra schema (per-user). Run in the Supabase SQL editor.
+-- Sign-in is Supabase Auth (Google). Every row belongs to a user. The server uses the service role,
+-- so Row Level Security is on with no policies: nothing is reachable from the browser directly.
+
+create table if not exists api_keys (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  key_hash text not null unique,
+  key_enc text not null,
+  key_prefix text not null,
+  created_at timestamptz not null default now(),
+  last_used_at timestamptz
+);
+
 create table if not exists agents (
-  name text primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  name text not null,
   role text not null default '',
   instructions text not null default '',
-  color text not null default '#CC5500'
+  color text not null default '#CC5500',
+  primary key (user_id, name)
 );
 
 create table if not exists tasks (
   id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
   title text not null,
   body text not null default '',
   assigned_to text,
@@ -16,24 +31,21 @@ create table if not exists tasks (
   claimed_by text,
   result text,
   repeat_minutes int,
+  reported boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+create index if not exists tasks_user_status on tasks (user_id, status);
 
 create table if not exists links (
   id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
   from_agent text not null,
   to_agent text not null,
-  unique (from_agent, to_agent)
+  unique (user_id, from_agent, to_agent)
 );
 
--- Server uses the service role key, so lock everything else out.
+alter table api_keys enable row level security;
 alter table agents enable row level security;
 alter table tasks enable row level security;
 alter table links enable row level security;
-
-insert into agents (name, role, instructions, color) values
-  ('Claude', 'Builder', 'Build what the task asks for. Post the finished result back.', '#CC5500'),
-  ('Codex', 'Coder', 'Write clean code or short text. Keep results small and exact.', '#111111'),
-  ('Muse', 'Coordinator', 'Break big tasks into smaller ones and assign them to the right agent.', '#8A5A2B')
-on conflict (name) do nothing;

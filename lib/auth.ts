@@ -1,26 +1,37 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { cookies } from "next/headers";
+import { createServerClient } from "@supabase/ssr";
+import { isProd, supabaseEnv } from "./env";
+import { userIdForKey } from "./keys";
 
-const sha = (s: string) => createHash("sha256").update(s).digest();
-const same = (a: string, b: string) => timingSafeEqual(sha(a), sha(b));
+export type User = { id: string; email: string };
+const DEV_USER: User = { id: "dev", email: "dev@local" };
 
-export const COOKIE = "ao_session";
-export const sessionValue = () => sha("ao:" + (process.env.DASHBOARD_PASSWORD ?? "")).toString("hex");
-
-// No keys configured is only allowed outside production, so local dev just works.
-const open = () => process.env.NODE_ENV !== "production";
-
-export function passwordOk(p: string): boolean {
-  const want = process.env.DASHBOARD_PASSWORD;
-  return want ? same(p, want) : open();
+// The signed-in person (Google sign-in via Supabase). With no Supabase configured, local dev gets a dev user.
+export async function sessionUser(): Promise<User | null> {
+  const { url, anon } = supabaseEnv();
+  if (!url || !anon) return isProd() ? null : DEV_USER;
+  const jar = await cookies();
+  const supa = createServerClient(url, anon, {
+    cookies: {
+      getAll: () => jar.getAll(),
+      setAll: (list) => {
+        try { list.forEach((c) => jar.set(c.name, c.value, c.options)); } catch { /* read-only in server components; proxy.ts refreshes */ }
+      },
+    },
+  });
+  const { data } = await supa.auth.getUser();
+  return data.user ? { id: data.user.id, email: data.user.email ?? "" } : null;
 }
 
-export function isAuthed(req: Request): boolean {
-  const key = process.env.AGENT_API_KEY;
-  const bearer = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-  if (key && bearer && same(bearer, key)) return true;
-  const cookie = req.headers.get("cookie")?.split(/;\s*/).find((c) => c.startsWith(COOKIE + "="))?.slice(COOKIE.length + 1);
-  if (process.env.DASHBOARD_PASSWORD && cookie && cookie === sessionValue()) return true;
-  return !key && !process.env.DASHBOARD_PASSWORD && open();
+// Agents authenticate with their owner's personal key. The dashboard uses the session cookie.
+export async function authUser(req: Request): Promise<User | null> {
+  const bearer = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim();
+  if (bearer) {
+    const id = await userIdForKey(bearer);
+    return id ? { id, email: "" } : null; // a wrong key never falls back to the cookie
+  }
+  return sessionUser();
 }
 
-export const unauthorized = () => Response.json({ error: "Unauthorized. Send Authorization: Bearer <AGENT_API_KEY>." }, { status: 401 });
+export const unauthorized = () =>
+  Response.json({ error: "Unauthorized. Send your personal key as: Authorization: Bearer <key>. Find it in the dashboard under Connect." }, { status: 401 });

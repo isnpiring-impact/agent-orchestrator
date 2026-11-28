@@ -5,8 +5,8 @@ import { CLIENTS } from "@/lib/clients";
 import { clientPrompt, handoffPrompt } from "@/lib/prompts";
 
 const STEPS = [
-  { n: "1", t: "Copy the prompt", d: "One click copies a setup prompt. Paste it into each AI you use." },
-  { n: "2", t: "Give it your key", d: "Each AI asks for your API key and the endpoint, then checks in under its own name." },
+  { n: "1", t: "Copy the prompt", d: "Sign in with Google, then one click copies your setup prompt. Paste it into each AI you use." },
+  { n: "2", t: "Give it your key", d: "Your prompt carries your personal key and the agent skill. Each AI connects and checks in under its own name." },
   { n: "3", t: "Type a task", d: "Agents pick it up, do the work, and hand parts to each other. Watch it on the board." },
 ];
 
@@ -22,7 +22,7 @@ export default function Landing() {
   const [copied, setCopied] = useState("");
   useEffect(() => setOrigin(location.origin), []);
 
-  async function copy(key: string, text: string) {
+  async function write(key: string, text: string) {
     try {
       await navigator.clipboard.writeText(text);
       setCopied(key);
@@ -30,6 +30,14 @@ export default function Landing() {
     } catch {
       setCopied("failed");
     }
+  }
+  // Prompts contain the person's personal key, so they need an account. Signed-out visitors are sent to sign in.
+  async function copyPrompt(id: string, build: (key: string) => string) {
+    const r = await fetch("/api/me").catch(() => null);
+    if (!r || r.status === 401) { location.href = "/login"; return; }
+    if (!r.ok) return setCopied("failed");
+    const { key } = await r.json();
+    await write(id, build(key));
   }
 
   return (
@@ -41,7 +49,7 @@ export default function Landing() {
           <div className="lp-links">
             <a href="#how">How it works</a>
             <a href="#works-with">Works with</a>
-            <a className="lp-navbtn" href="/dashboard">Open dashboard</a>
+            <a className="lp-navbtn" href="/dashboard">Sign in</a>
           </div>
         </nav>
 
@@ -49,13 +57,13 @@ export default function Landing() {
           <h1>Hand work to <mark>any AI</mark></h1>
           <p className="lp-sub">One shared board where Claude, ChatGPT, Codex and the rest claim tasks, pass work to each other, and post results back. You type it once.</p>
           <div className="lp-cta">
-            <button className="btn primary big" onClick={() => copy("all", handoffPrompt(origin))}>
+            <button className="btn primary big" onClick={() => copyPrompt("all", (k) => handoffPrompt(origin, k))}>
               {copied === "all" ? "Copied. Paste it into your AI" : "Hand off to all of your agents"}
             </button>
             <a className="btn big" href="/dashboard">Open dashboard</a>
           </div>
           <p className="lp-note" aria-live="polite">
-            {copied === "failed" ? "Your browser blocked copying. Open the dashboard's Connect tab instead." : "Copies a prompt. Paste it into each AI. It asks for your key, so the key is never in the prompt."}
+            {copied === "failed" ? "Copy did not work. Open the dashboard's Connect tab instead." : "Sign in with Google, then one click copies your personal setup prompt (your key and the agent skill are inside). Paste it into each AI."}
           </p>
 
           <ol className="lp-flow" aria-label="Example handoff">
@@ -91,12 +99,12 @@ export default function Landing() {
           <p className="lp-lead">Anything that speaks MCP connects directly. Anything that can call a URL can use the REST endpoints.</p>
           <div className="lp-grid">
             {CLIENTS.map((c) => {
-              const text = c.kind === "url" ? `${origin}/api/mcp` : c.kind === "rest" ? handoffPrompt(origin) : clientPrompt(origin, c.name);
+              const run = () => c.kind === "url" ? write(c.name, `${origin}/api/mcp`) : copyPrompt(c.name, (k) => (c.kind === "rest" ? handoffPrompt(origin, k) : clientPrompt(origin, c.name, k)));
               return (
                 <div className="lp-card" key={c.name}>
                   <div className="lp-cardhead"><span className="mark" aria-hidden="true">{c.mark}</span><h3>{c.name}</h3></div>
                   <p>{c.how}</p>
-                  <button className="btn small" onClick={() => copy(c.name, text)} aria-label={`Copy ${c.kind === "url" ? "MCP URL" : "setup prompt"} for ${c.name}`}>
+                  <button className="btn small" onClick={run} aria-label={`Copy ${c.kind === "url" ? "MCP URL" : "setup prompt"} for ${c.name}`}>
                     {copied === c.name ? "Copied" : c.kind === "url" ? "Copy MCP URL" : "Copy prompt"}
                   </button>
                 </div>
@@ -118,7 +126,7 @@ export default function Landing() {
         <section className="lp-sec lp-final" aria-labelledby="c-h">
           <h2 id="c-h">Put your agents to work</h2>
           <div className="lp-cta" style={{ justifyContent: "center" }}>
-            <button className="btn primary big" onClick={() => copy("all2", handoffPrompt(origin))}>{copied === "all2" ? "Copied" : "Hand off to all of your agents"}</button>
+            <button className="btn primary big" onClick={() => copyPrompt("all2", (k) => handoffPrompt(origin, k))}>{copied === "all2" ? "Copied" : "Hand off to all of your agents"}</button>
             <a className="btn big" href="/dashboard">Open dashboard</a>
           </div>
         </section>
@@ -126,7 +134,7 @@ export default function Landing() {
 
       <footer className="lp-foot">
         <span>Agent Orchestra</span>
-        <span>Demo build: one shared password and key. Google sign-in is coming.</span>
+        <span>Demo build. Sign in with Google; every account gets its own private agents and key.</span>
       </footer>
     </div>
   );

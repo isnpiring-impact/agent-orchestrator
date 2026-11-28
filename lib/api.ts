@@ -1,12 +1,13 @@
-import { isAuthed, unauthorized } from "./auth";
+import { authUser, unauthorized, type User } from "./auth";
 
-type Handler = (req: Request) => Promise<Response>;
+type Handler = (req: Request, user: User) => Promise<Response>;
 
 // Auth + error handling for every protected route.
-export const guard = (h: Handler): Handler => async (req) => {
-  if (!isAuthed(req)) return unauthorized();
+export const guard = (h: Handler) => async (req: Request): Promise<Response> => {
+  const user = await authUser(req);
+  if (!user) return unauthorized();
   try {
-    return await h(req);
+    return await h(req, user);
   } catch (e) {
     return Response.json({ error: e instanceof Error ? e.message : "Server error" }, { status: 500 });
   }

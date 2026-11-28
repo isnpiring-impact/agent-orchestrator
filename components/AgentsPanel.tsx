@@ -1,96 +1,164 @@
 "use client";
-import { useEffect, useState } from "react";
-import type { Agent, Task } from "@/lib/types";
+import { useId, useState } from "react";
+import type { Agent, Link, Task } from "@/lib/types";
 import { lc } from "@/lib/ui";
+import Network from "./Network";
 
-export default function AgentsPanel({ agents, tasks, reload }: { agents: Agent[]; tasks: Task[]; reload: () => void }) {
-  const [name, setName] = useState("");
-  const [role, setRole] = useState("");
-  const [instructions, setInstructions] = useState("");
+async function saveAgent(a: { name: string; role: string; instructions: string }): Promise<string> {
+  try {
+    const r = await fetch("/api/agents", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(a) });
+    return r.ok ? "" : (await r.json().catch(() => ({}))).error ?? "Could not save";
+  } catch {
+    return "Network error. Try again.";
+  }
+}
+
+function AgentRow({ agent, tasks, reload }: { agent: Agent; tasks: Task[]; reload: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [role, setRole] = useState(agent.role);
+  const [instructions, setInstructions] = useState(agent.instructions);
+  const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
+  const id = useId();
 
-  // Select an agent to edit; empty name means "new agent".
-  function pick(n: string) {
-    const a = agents.find((x) => x.name === n);
-    setName(a?.name ?? "");
-    setRole(a?.role ?? "");
-    setInstructions(a?.instructions ?? "");
-    setMsg("");
-    setErr("");
+  const k = lc(agent.name);
+  const working = tasks.some((t) => t.status === "claimed" && lc(t.claimed_by) === k);
+  const openN = tasks.filter((t) => t.status === "open" && lc(t.assigned_to) === k).length;
+  const doneN = tasks.filter((t) => t.status === "done" && lc(t.claimed_by) === k).length;
+
+  function toggle() {
+    if (!editing) { setRole(agent.role); setInstructions(agent.instructions); setMsg(""); setErr(""); }
+    setEditing(!editing);
   }
-  useEffect(() => { if (!name && agents[0]) pick(agents[0].name); /* eslint-disable-next-line */ }, [agents.length]);
-
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setMsg("");
-    setErr("");
-    try {
-      const r = await fetch("/api/agents", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, role, instructions }) });
-      if (r.ok) {
-        setMsg("Saved. The agent sees this on its next check-in.");
-        reload();
-      } else setErr((await r.json().catch(() => ({}))).error ?? "Could not save");
-    } catch {
-      setErr("Network error. Try again.");
-    } finally {
-      setBusy(false);
+    const er = await saveAgent({ name: agent.name, role, instructions });
+    setBusy(false);
+    setErr(er);
+    if (!er) { setMsg("Saved. It sees this on its next check-in."); reload(); }
+  }
+
+  return (
+    <li className={"agent" + (editing ? " editing" : "")}>
+      <div className="arow">
+        <span className={"state" + (working ? " on" : "")} aria-hidden="true" />
+        <div className="an">
+          <b>{agent.name}</b>
+          <span>{agent.role || "No role yet"}</span>
+        </div>
+        <p className="acounts">
+          <span className={working ? "hot" : ""}>{working ? "working" : "idle"}</span>
+          <span>{openN} open</span>
+          <span>{doneN} done</span>
+        </p>
+        <button className="btn small" aria-expanded={editing} aria-controls={id + "f"} onClick={toggle} aria-label={`${editing ? "Close editor for" : "Edit"} ${agent.name}`}>
+          {editing ? "Close" : "Edit"}
+        </button>
+      </div>
+      {editing && (
+        <form className="aedit" id={id + "f"} onSubmit={save}>
+          <label htmlFor={id + "r"}>Role</label>
+          <input id={id + "r"} value={role} onChange={(e) => { setRole(e.target.value); setMsg(""); }} placeholder="Builder, Reviewer, Researcher…" />
+          <label htmlFor={id + "i"}>Standing instructions</label>
+          <textarea id={id + "i"} value={instructions} onChange={(e) => { setInstructions(e.target.value); setMsg(""); }} placeholder="What this agent should always do when it checks in." />
+          <div className="actions">
+            <button className="btn primary small" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
+            <span className="ok" aria-live="polite">{msg}</span>
+          </div>
+          {err && <p className="err" role="alert">{err}</p>}
+        </form>
+      )}
+    </li>
+  );
+}
+
+function AddAgent({ agents, reload, start }: { agents: Agent[]; reload: () => void; start: boolean }) {
+  const [open, setOpen] = useState(start);
+  const [name, setName] = useState("");
+  const [role, setRole] = useState("");
+  const [instructions, setInstructions] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [msg, setMsg] = useState("");
+  const id = useId();
+  const taken = agents.some((a) => lc(a.name) === lc(name.trim()));
+
+  async function add(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const er = await saveAgent({ name: name.trim(), role, instructions });
+    setBusy(false);
+    setErr(er);
+    if (!er) {
+      setMsg(`Added ${name.trim()}.`);
+      setName(""); setRole(""); setInstructions("");
+      reload();
     }
   }
 
-  const isNew = !agents.some((a) => a.name === name);
-
   return (
-    <div className="grid2">
-      <form className="card" onSubmit={save} aria-labelledby="role-h">
-        <h2 id="role-h">{isNew ? "Add an agent" : `Edit ${name}`}</h2>
-        <label htmlFor="ag">Agent</label>
-        <select id="ag" value={isNew ? "" : name} onChange={(e) => pick(e.target.value)}>
-          <option value="">New agent…</option>
-          {agents.map((a) => <option key={a.name}>{a.name}</option>)}
-        </select>
-        <label htmlFor="n">Name</label>
-        <input id="n" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Gemini" />
-        <label htmlFor="ro">Role</label>
-        <input id="ro" value={role} onChange={(e) => setRole(e.target.value)} placeholder="Builder, Reviewer, Researcher…" />
-        <label htmlFor="in">Standing instructions</label>
-        <textarea id="in" value={instructions} onChange={(e) => setInstructions(e.target.value)} style={{ minHeight: 140 }} placeholder="What this agent should always do when it checks in." />
-        <div className="actions">
-          <button className="btn primary" disabled={busy || !name.trim()}>{busy ? "Saving…" : "Save agent"}</button>
-          <span className="muted" aria-live="polite">{msg}</span>
-        </div>
-        {err && <div className="err" role="alert">{err}</div>}
-      </form>
-      <section className="card" aria-labelledby="roster-h">
-        <h2 id="roster-h">Roster</h2>
-        <p className="muted">Each agent reads its role and instructions every time it checks in. Change them here and the next check-in picks them up.</p>
-        {agents.length === 0 && <div className="empty"><b>No agents yet.</b><p className="muted">Add one with the form. Agents also appear when they first check in.</p></div>}
-        <ul className="roster">
-          {agents.map((a) => {
-            const busyN = tasks.filter((t) => t.status === "claimed" && lc(t.claimed_by) === lc(a.name)).length;
-            const openN = tasks.filter((t) => t.status === "open" && lc(t.assigned_to) === lc(a.name)).length;
-            const doneN = tasks.filter((t) => t.status === "done" && lc(t.claimed_by) === lc(a.name)).length;
-            return (
-              <li key={a.name}>
-                <button className={"agentrow" + (a.name === name ? " sel" : "")} onClick={() => pick(a.name)} aria-pressed={a.name === name}>
-                  <span className="swatch" style={{ background: a.color || "#CC5500" }} aria-hidden="true" />
-                  <span className="an">
-                    <b>{a.name}</b>
-                    <span className="muted">{a.role || "No role"}</span>
-                  </span>
-                  <span className="meta">
-                    {busyN > 0 && <span className="pill or">working</span>}
-                    <span className="pill">{openN} open</span>
-                    <span className="pill">{doneN} done</span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+    <div className="addagent">
+      <button className="linkbtn" aria-expanded={open} aria-controls={id + "f"} onClick={() => setOpen(!open)}>
+        {open ? "Cancel adding" : "+ Add agent"}
+      </button>
+      <span className="ok" aria-live="polite">{msg}</span>
+      {open && (
+        <form className="aedit" id={id + "f"} onSubmit={add}>
+          <p className="muted">Agents also appear on their own the first time an AI checks in.</p>
+          <div className="two">
+            <div>
+              <label htmlFor={id + "n"}>Name</label>
+              <input id={id + "n"} value={name} onChange={(e) => { setName(e.target.value); setMsg(""); }} placeholder="e.g. Gemini" required maxLength={60} />
+            </div>
+            <div>
+              <label htmlFor={id + "r"}>Role <span className="opt">optional</span></label>
+              <input id={id + "r"} value={role} onChange={(e) => setRole(e.target.value)} placeholder="Reviewer" />
+            </div>
+          </div>
+          <label htmlFor={id + "i"}>Standing instructions <span className="opt">optional</span></label>
+          <textarea id={id + "i"} value={instructions} onChange={(e) => setInstructions(e.target.value)} placeholder="What this agent should always do when it checks in." />
+          <div className="actions">
+            <button className="btn primary small" disabled={busy || !name.trim() || taken}>{busy ? "Adding…" : "Add agent"}</button>
+            {taken && <span className="muted">An agent with that name already exists.</span>}
+          </div>
+          {err && <p className="err" role="alert">{err}</p>}
+        </form>
+      )}
     </div>
+  );
+}
+
+export default function AgentsPanel({ agents, tasks, links, reload, startAdding }: { agents: Agent[]; tasks: Task[]; links: Link[]; reload: () => void; startAdding: boolean }) {
+  return (
+    <>
+      <section className="sec" aria-labelledby="ag-h">
+        <div className="sechead">
+          <h2 id="ag-h">Agents</h2>
+          <p className="muted">Each agent reads its role and instructions every time it checks in.</p>
+        </div>
+        {agents.length === 0 ? (
+          <p className="empty">No agents yet. Connect an AI, or add one by hand.</p>
+        ) : (
+          <ul className="agents">
+            {agents.map((a) => <AgentRow key={a.name} agent={a} tasks={tasks} reload={reload} />)}
+          </ul>
+        )}
+        <AddAgent agents={agents} reload={reload} start={startAdding} />
+      </section>
+
+      <section className="sec" aria-labelledby="map-h">
+        <div className="sechead">
+          <h2 id="map-h">How work flows</h2>
+        </div>
+        {agents.length < 2 ? (
+          <p className="empty">Once you have two or more agents, a map of who hands work to whom shows up here.</p>
+        ) : (
+          <Network agents={agents} tasks={tasks} links={links} reload={reload} />
+        )}
+      </section>
+    </>
   );
 }

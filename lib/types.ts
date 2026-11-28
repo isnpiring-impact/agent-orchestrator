@@ -10,6 +10,7 @@ export type Task = {
   claimed_by: string | null;
   result: string | null;
   repeat_minutes: number | null;
+  reported: boolean; // true once the creating agent has been shown the finished result
   created_at: string;
   updated_at: string;
 };

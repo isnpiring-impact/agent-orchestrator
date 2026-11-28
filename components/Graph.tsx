@@ -5,7 +5,7 @@ import { lc } from "@/lib/ui";
 
 type XY = { x: number; y: number };
 const STORE = "ao.graph.v1";
-const NODE_H = 58;
+const NODE_H = 52;
 
 function loadSaved(): Record<string, XY> {
   try {
@@ -46,7 +46,7 @@ export default function Graph({ agents, tasks, links }: { agents: Agent[]; tasks
   }, []);
 
   const { w, h } = size;
-  const nodeW = w < 520 ? 124 : 168;
+  const nodeW = w < 520 ? 120 : 156;
   const chars = w < 520 ? 13 : 18;
 
   const clamp = useCallback(
@@ -149,17 +149,14 @@ export default function Graph({ agents, tasks, links }: { agents: Agent[]; tasks
 
   return (
     <div className="graph" ref={box}>
-      {ready && agents.length === 0 && (
-        <div className="graphempty"><b>No agents yet.</b><p className="muted">Add one in the Agents tab, or connect an AI from Connect.</p></div>
-      )}
       {ready && (
         <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="group" aria-label="Agent network graph" onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
           <defs>
-            <marker id={uid + "ink"} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-              <path d="M0,0 L10,5 L0,10 z" fill="#111" />
+            <marker id={uid + "ink"} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" style={{ fill: "var(--ink)" }} />
             </marker>
-            <marker id={uid + "or"} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-              <path d="M0,0 L10,5 L0,10 z" fill="#CC5500" />
+            <marker id={uid + "or"} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" style={{ fill: "var(--orange)" }} />
             </marker>
           </defs>
 
@@ -175,8 +172,8 @@ export default function Graph({ agents, tasks, links }: { agents: Agent[]; tasks
                 <g key={k}>
                   <path d={c.d} className={"edge handoff" + (hf.live ? " live" : "")} markerEnd={`url(#${uid}or)`} />
                   <g transform={`translate(${c.mid.x},${c.mid.y})`}>
-                    <rect x={-11} y={-10} width={22} height={20} rx={10} className="ebadge" />
-                    <text textAnchor="middle" dy="4" className="ebadget">{hf.n}</text>
+                    <circle r={9} className="ebadge" />
+                    <text textAnchor="middle" dy="3.5" className="ebadget">{hf.n}</text>
                   </g>
                 </g>
               );
@@ -202,12 +199,11 @@ export default function Graph({ agents, tasks, links }: { agents: Agent[]; tasks
                 onPointerDown={(e) => onDown(e, k)}
                 onKeyDown={(e) => onKey(e, k)}
               >
-                {busy > 0 && <rect className="pulse" x={x} y={y} width={nodeW} height={NODE_H} rx={16} />}
-                <rect className="shadow" x={x + 4} y={y + 4} width={nodeW} height={NODE_H} rx={16} />
-                <rect className="body" x={x} y={y} width={nodeW} height={NODE_H} rx={16} />
-                <circle cx={x + 18} cy={0} r={7} fill={a.color || "#CC5500"} stroke="#111" strokeWidth={1.5} />
-                <text x={x + 34} y={-4} className="nname">{clip(a.name, chars)}</text>
-                <text x={x + 34} y={15} className={"nsub" + (busy || open ? " hot" : "")}>{clip(sub, chars + 3)}</text>
+                {busy > 0 && <rect className="pulse" x={x} y={y} width={nodeW} height={NODE_H} rx={12} />}
+                <rect className="body" x={x} y={y} width={nodeW} height={NODE_H} rx={12} />
+                <circle cx={x + 16} cy={0} r={4.5} className={"ndot" + (busy ? " on" : "")} />
+                <text x={x + 30} y={-3} className="nname">{clip(a.name, chars)}</text>
+                <text x={x + 30} y={14} className={"nsub" + (busy ? " hot" : "")}>{clip(sub, chars + 3)}</text>
               </g>
             );
           })}
