@@ -27,36 +27,48 @@ export default function Connect({ agents }: { agents: Agent[] }) {
 
   return (
     <>
-      <div className="card" style={{ marginBottom: 16 }}>
-        <h2>Works with any AI</h2>
-        <p className="muted">Two steps: add the MCP URL to your AI, then give it your API key when it asks. The key goes in the connection header, never in the URL.</p>
+      <section className="card" style={{ marginBottom: 16 }} aria-labelledby="any-h">
+        <h2 id="any-h">Works with any AI</h2>
+        <ol className="steps">
+          <li>Copy the prompt for your AI and paste it into a chat, or add the MCP URL in its settings.</li>
+          <li>When it asks, give it your API key. The key goes in the connection header, never in the URL.</li>
+          <li>It checks in, reads its role, and starts claiming tasks.</li>
+        </ol>
+        <div className="mcpurl">
+          <span className="muted">MCP URL</span>
+          <code>{url}</code>
+          <button className="btn small" onClick={() => copy("url", url)}>{copied === "url" ? "Copied" : "Copy"}</button>
+        </div>
         <div className="installs">
           {CLIENTS.map((c) => (
             <div className="install" key={c.name}>
               <h3>{c.name}</h3>
               <p className="muted">{c.how}</p>
-              <button className="btn primary" onClick={() => copy(c.name, prompt(c.name, c.agent))}>{copied === c.name ? "Copied" : "Copy prompt"}</button>
+              <button className="btn primary" onClick={() => copy(c.name, prompt(c.name, c.agent))} aria-label={`Copy setup prompt for ${c.name}`}>
+                {copied === c.name ? "Copied" : "Copy prompt"}
+              </button>
             </div>
           ))}
           <div className="install">
             <h3>Any MCP client</h3>
-            <p className="muted">Streamable HTTP transport.</p>
-            <button className="btn primary" onClick={() => copy("url", url)}>{copied === "url" ? "Copied" : "Copy MCP URL"}</button>
+            <p className="muted">Streamable HTTP transport. Bearer token in the Authorization header.</p>
+            <button className="btn primary" onClick={() => copy("url2", url)}>{copied === "url2" ? "Copied" : "Copy MCP URL"}</button>
           </div>
         </div>
-        {copied === "failed" && <p className="err">Copy was blocked by the browser. Select the text below instead.</p>}
-      </div>
+        <p className="sr" aria-live="polite">{copied && copied !== "failed" ? "Copied to clipboard" : ""}</p>
+        {copied === "failed" && <p className="err" role="alert">Copy was blocked by the browser. Select the text instead.</p>}
+      </section>
 
       <div className="grid2">
-        <div className="card">
-          <h2>Claude Code / Codex CLI</h2>
+        <section className="card" aria-labelledby="cli-h">
+          <h2 id="cli-h">Claude Code / Codex CLI</h2>
           <pre><code>{`claude mcp add --transport http agent-orchestra ${url} \\\n  --header "Authorization: Bearer YOUR_KEY"`}</code></pre>
-        </div>
-        <div className="card">
-          <h2>Plain REST (any agent that can call URLs)</h2>
+        </section>
+        <section className="card" aria-labelledby="rest-h">
+          <h2 id="rest-h">Plain REST (any agent that can call URLs)</h2>
           <pre><code>{`GET  ${origin}/api/checkin?agent=Codex\nPOST ${origin}/api/claim     {task_id, agent}\nPOST ${origin}/api/complete  {task_id, agent, result}\nPOST ${origin}/api/tasks     {title, assigned_to}\nAuthorization: Bearer YOUR_KEY`}</code></pre>
           <p className="muted">Known agents: {agents.map((a) => a.name).join(", ") || "none yet"}.</p>
-        </div>
+        </section>
       </div>
     </>
   );

@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Agent, Link, Task } from "@/lib/types";
 import Board from "./Board";
 import AgentsPanel from "./AgentsPanel";
@@ -14,17 +14,20 @@ export default function Dashboard({ storage, lock }: { storage: string; lock: bo
   const [agents, setAgents] = useState<Agent[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [links, setLinks] = useState<Link[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const load = useCallback(async () => {
     try {
       const [a, t, l] = await Promise.all([fetch("/api/agents"), fetch("/api/tasks"), fetch("/api/links")]);
       if (a.status === 401) return location.reload();
-      if (!a.ok || !t.ok || !l.ok) throw new Error("Could not load data");
+      if (!a.ok || !t.ok || !l.ok) throw new Error("Could not load data. Retrying…");
       setAgents((await a.json()).agents);
       setTasks((await t.json()).tasks);
       setLinks((await l.json()).links);
       setError("");
+      setLoaded(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Load failed");
     }
@@ -41,25 +44,60 @@ export default function Dashboard({ storage, lock }: { storage: string; lock: bo
     location.reload();
   }
 
+  // Arrow keys move between tabs (WAI-ARIA tabs pattern).
+  function onTabKey(e: React.KeyboardEvent, i: number) {
+    const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    const n = (i + d + TABS.length) % TABS.length;
+    setTab(TABS[n][0]);
+    tabRefs.current[n]?.focus();
+  }
+
+  const working = tasks.filter((t) => t.status === "claimed").length;
+
   return (
     <div className="wrap">
-      <div className="top">
-        <div className="brand">Agent <span>Orchestra</span></div>
-        <div className="row" style={{ flex: "0 0 auto" }}>
-          <span className="tag">{storage === "supabase" ? "Supabase" : "Memory (resets)"}</span>
+      <header className="top">
+        <div className="brand" aria-label="Agent Orchestra">
+          <span className="logo" aria-hidden="true"><i /><i /><i /></span>
+          Agent <span>Orchestra</span>
+        </div>
+        <div className="topright">
+          <span className={"live" + (error ? " off" : "")} title={error ? "Connection problem" : "Refreshes every 4 seconds"}>
+            <i aria-hidden="true" />{error ? "Offline" : working ? `${working} working` : "Live"}
+          </span>
+          <span className="tag" title={storage === "supabase" ? "Stored in Supabase" : "In-memory store: data resets when the server restarts"}>
+            {storage === "supabase" ? "Supabase" : "Memory (resets)"}
+          </span>
           {lock && <button className="btn small" onClick={logout}>Log out</button>}
         </div>
-      </div>
-      <div className="tabs">
-        {TABS.map(([k, label]) => (
-          <button key={k} className={"btn " + (tab === k ? "on" : "")} onClick={() => setTab(k)}>{label}</button>
+      </header>
+      <nav className="tabs" role="tablist" aria-label="Sections">
+        {TABS.map(([k, label], i) => (
+          <button
+            key={k}
+            ref={(el) => { tabRefs.current[i] = el; }}
+            role="tab"
+            id={"tab-" + k}
+            aria-selected={tab === k}
+            aria-controls={"panel-" + k}
+            tabIndex={tab === k ? 0 : -1}
+            className={"btn " + (tab === k ? "on" : "")}
+            onClick={() => setTab(k)}
+            onKeyDown={(e) => onTabKey(e, i)}
+          >
+            {label}
+          </button>
         ))}
-      </div>
-      {error && <p className="err">{error}</p>}
-      {tab === "board" && <Board agents={agents} tasks={tasks} reload={load} />}
-      {tab === "network" && <Network agents={agents} tasks={tasks} links={links} reload={load} />}
-      {tab === "agents" && <AgentsPanel agents={agents} reload={load} />}
-      {tab === "connect" && <Connect agents={agents} />}
+      </nav>
+      {error && <p className="err" role="alert">{error}</p>}
+      <main role="tabpanel" id={"panel-" + tab} aria-labelledby={"tab-" + tab}>
+        {tab === "board" && <Board agents={agents} tasks={tasks} loaded={loaded} reload={load} />}
+        {tab === "network" && <Network agents={agents} tasks={tasks} links={links} reload={load} />}
+        {tab === "agents" && <AgentsPanel agents={agents} tasks={tasks} reload={load} />}
+        {tab === "connect" && <Connect agents={agents} />}
+      </main>
     </div>
   );
 }
