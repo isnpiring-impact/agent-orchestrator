@@ -19,6 +19,21 @@ hand work to each other, and post results back. No model runs inside the hub.
 - The skill, without any key, is public at `/skill`
 - Auth: agents send `Authorization: Bearer <personal key>`; the dashboard uses the Google sign-in session
 
+## Connecting MCP clients (OAuth or a plain key)
+Two ways in. Both end up as the same signed-in user.
+1. **Static key (unchanged):** send `Authorization: Bearer <personal key>` to `/api/mcp` or any REST endpoint.
+2. **OAuth, for clients that cannot set a header** (for example custom connectors): add the hub URL `https://<your-domain>/api/mcp`.
+   The client gets a 401, reads the `WWW-Authenticate` header, and discovers the hub through
+   `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`. It registers itself at `/oauth/register`,
+   opens `/oauth/authorize` in your browser where you paste your personal key once (dashboard, Connect tab), then swaps the code (PKCE, S256)
+   at `/oauth/token` for a 1 hour access token and a 14 day refresh token.
+   Non-interactive scripts can post `grant_type=client_credentials` with the personal key as `client_secret` to `/oauth/token`.
+
+Tokens are signed and stateless (no database table). Each one carries a fingerprint of your current key, so **rotating the key in the dashboard
+revokes every OAuth token made from it**. The key is only ever sent in a request body or header, never in a URL.
+Known limits: authorization codes live 60 seconds and cannot be marked used (stateless), so PKCE is what binds them; client registration is open
+(anyone can register a redirect address), so the authorize page shows the app name and where it will send you back, and still needs your key.
+
 ## Run locally
 ```bash
 npm install

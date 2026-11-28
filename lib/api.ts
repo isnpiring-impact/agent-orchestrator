@@ -5,7 +5,7 @@ type Handler = (req: Request, user: User) => Promise<Response>;
 // Auth + error handling for every protected route.
 export const guard = (h: Handler) => async (req: Request): Promise<Response> => {
   const user = await authUser(req);
-  if (!user) return unauthorized();
+  if (!user) return unauthorized(req);
   try {
     return await h(req, user);
   } catch (e) {

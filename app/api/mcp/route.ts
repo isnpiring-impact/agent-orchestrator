@@ -128,7 +128,7 @@ async function handle(uid: string, m: Rpc) {
 
 export async function POST(req: Request) {
   const user = await authUser(req);
-  if (!user) return unauthorized();
+  if (!user) return unauthorized(req);
   let body: Rpc | Rpc[];
   try {
     body = await req.json();
