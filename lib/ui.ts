@@ -17,6 +17,6 @@ export function ago(iso: string, now = Date.now()): string {
 export const lc = (s: string | null | undefined) => (s ?? "").toLowerCase();
 
 // Show only the start of a secret: "ao_1a2b••••••••".
-export const maskKey = (key: string, keep = 7) => (key ? key.slice(0, keep) + "•".repeat(10) : "");
+export const maskKey = (key: string, keep = 8) => (key ? key.slice(0, keep) + "•".repeat(10) : "");
 
 export const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;

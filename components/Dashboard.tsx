@@ -57,7 +57,7 @@ export default function Dashboard({ email }: { email: string }) {
     return () => clearInterval(id);
   }, [load]);
 
-  const setKey = (key: string) => setMe((m) => (meRef.current = m ? { ...m, key, key_prefix: key.slice(0, 7) } : m));
+  const setKey = (key: string) => setMe((m) => (meRef.current = m ? { ...m, key, key_prefix: key.slice(0, 8) } : m));
 
   const firstRun = loaded && !skipped && agents.length === 0 && tasks.length === 0;
 

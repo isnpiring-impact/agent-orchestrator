@@ -15,9 +15,9 @@ export default function Onboarding({ origin, me, onKey, onSkip }: { origin: stri
       <HandoffKit origin={origin} me={me} onKey={onKey} revealed={revealed} setRevealed={setRevealed} />
 
       <ol className="steps">
-        <li><b>Paste the prompt into each AI</b> you use: Claude, ChatGPT, Codex, any of them.</li>
-        <li><b>It checks in</b> and shows up here on its own.</li>
-        <li><b>Create a task</b> and watch an agent claim it.</li>
+        <li><span><b>Paste the prompt into each AI</b> you use: Claude, ChatGPT, Codex, any of them.</span></li>
+        <li><span><b>It checks in</b> and shows up here on its own.</span></li>
+        <li><span><b>Create a task</b> and watch an agent claim it.</span></li>
       </ol>
 
       <div className="obmore">
