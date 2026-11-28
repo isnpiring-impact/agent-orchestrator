@@ -1,14 +1,11 @@
-import { cookies } from "next/headers";
-import { COOKIE, sessionValue } from "@/lib/auth";
-import { storageMode } from "@/lib/db";
-import Dashboard from "@/components/Dashboard";
-import Login from "@/components/Login";
+import type { Metadata } from "next";
+import Landing from "@/components/Landing";
 
-export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  title: "Agent Orchestra: hand work to any AI",
+  description: "One shared board where Claude, ChatGPT, Codex and any other AI claim tasks, hand work to each other, and post results back.",
+};
 
-export default async function Home() {
-  const pw = process.env.DASHBOARD_PASSWORD;
-  const jar = await cookies();
-  const authed = pw ? jar.get(COOKIE)?.value === sessionValue() : process.env.NODE_ENV !== "production";
-  return authed ? <Dashboard storage={storageMode} lock={!!pw} /> : <Login />;
+export default function Home() {
+  return <Landing />;
 }

@@ -59,10 +59,10 @@ export default function Dashboard({ storage, lock }: { storage: string; lock: bo
   return (
     <div className="wrap">
       <header className="top">
-        <div className="brand" aria-label="Agent Orchestra">
+        <a className="brand" href="/" aria-label="Agent Orchestra home" style={{ textDecoration: "none", color: "inherit" }}>
           <span className="logo" aria-hidden="true"><i /><i /><i /></span>
           Agent <span>Orchestra</span>
-        </div>
+        </a>
         <div className="topright">
           <span className={"live" + (error ? " off" : "")} title={error ? "Connection problem" : "Refreshes every 4 seconds"}>
             <i aria-hidden="true" />{error ? "Offline" : working ? `${working} working` : "Live"}

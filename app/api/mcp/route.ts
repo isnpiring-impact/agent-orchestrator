@@ -1,4 +1,4 @@
-import { claimTask, completeTask, createTask, getAgent, listAgents, listTasks } from "@/lib/db";
+import { claimTask, completeTask, createTask, ensureAgent, listTasks } from "@/lib/db";
 import { isAuthed, unauthorized } from "@/lib/auth";
 
 // Minimal MCP server (Streamable HTTP, stateless, JSON replies).
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 const tools = [
   {
     name: "checkin",
-    description: "Start here. Returns your standing instructions and the open tasks you can claim.",
+    description: "Start here. Returns your standing instructions and the open tasks you can claim. New agent names are registered automatically.",
     inputSchema: { type: "object", properties: { agent: { type: "string", description: "Your agent name, e.g. Claude, Codex, Muse" } }, required: ["agent"] },
   },
   {
@@ -48,8 +48,7 @@ const s = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 async function callTool(name: string, a: Args): Promise<unknown> {
   switch (name) {
     case "checkin": {
-      const agent = await getAgent(s(a.agent));
-      if (!agent) throw new Error(`Unknown agent. Known: ${(await listAgents()).map((x) => x.name).join(", ")}`);
+      const agent = await ensureAgent(s(a.agent));
       const open = (await listTasks({ status: "open" })).filter((t) => !t.assigned_to || t.assigned_to.toLowerCase() === agent.name.toLowerCase());
       return { agent: agent.name, role: agent.role, instructions: agent.instructions, open_tasks: open };
     }

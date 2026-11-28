@@ -60,6 +60,13 @@ export async function upsertAgent(a: Partial<Agent> & { name: string }): Promise
   return next;
 }
 
+// Unknown agents register themselves on first check-in, so any AI can join without setup.
+export async function ensureAgent(raw: string): Promise<Agent> {
+  const name = raw.replace(/[^\w .-]/g, "").trim().slice(0, 40);
+  if (!name) throw new Error("Invalid agent name");
+  return (await getAgent(name)) ?? (await upsertAgent({ name, role: "Agent", instructions: "Check in, claim tasks assigned to you, and post results." }));
+}
+
 export async function listTasks(f: { status?: string; assigned_to?: string } = {}): Promise<Task[]> {
   if (!sb) {
     return mem()
